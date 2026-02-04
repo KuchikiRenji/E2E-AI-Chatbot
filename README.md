@@ -1,155 +1,266 @@
-# E2E-AI-Chatbot 🤖
+# E2E AI Chatbot – End-to-End RAG Chatbot with GPT4All & FastAPI
 
-[**Pipeline**](#pipeline) | [**Installation**](#installation-requirements) | [**User Interface**](#user-interface-app) | [**Model**](#model) | [**Database**](#database) | [**Search**](#search) | [**Contact**](#contact)
+[![Flake8 lint](https://github.com/KuchikiRenji/E2E-AI-Chatbot/actions/workflows/lint.yml/badge.svg)](https://github.com/KuchikiRenji/E2E-AI-Chatbot/actions/workflows/lint.yml)
+[![GitHub stars](https://img.shields.io/github/stars/KuchikiRenji/E2E-AI-Chatbot.svg?style=social)](https://github.com/KuchikiRenji/E2E-AI-Chatbot/stargazers)
+[![MIT License](https://img.shields.io/github/license/KuchikiRenji/E2E-AI-Chatbot.svg)](https://github.com/KuchikiRenji/E2E-AI-Chatbot/blob/master/LICENSE.txt)
 
-[![Flake8 lint](https://github.com/vnk8071/E2E-AI-Chatbot/actions/workflows/lint.yml/badge.svg)](https://github.com/vnk8071/E2E-AI-Chatbot/actions/workflows/lint.yml)
-[![Stargazers][stars-shield]][stars-url]
-[![MIT License][license-shield]][license-url]
-[![LinkedIn][linkedin-shield]][linkedin-url]
+**End-to-end AI chatbot** for document Q&A: ask questions in natural language and get answers from your private documents. Built with **GPT4All** (local LLM), **FastAPI**, **Gradio**, **MongoDB**, **Elasticsearch**, and **Redis**—runs fully offline on your machine.
 
-## Overview
-End-to-end AI Chatbot is a project that aims to build a chatbot that can answer any question in any domain. The project is built on top of the workflow chatbot Q&A with Gradio and GPT4All model. The project is currently in the development stage.
+---
 
-- Gradio is a Python library that allows you to quickly create customizable UI components around your machine learning models, deep learning models, and other functions. Mix and match components to support any combination of inputs and outputs. Built-in support for NLP, images, plotting, and more.
-- GPT4All is an ecosystem to train and deploy powerful and customized large language models that run locally on consumer grade CPUs. Note that your CPU needs to support AVX or AVX2 instructions. The goal is simple - be the best instruction tuned assistant-style language model that any person or enterprise can freely use, distribute and build on. A GPT4All model is a 3GB - 8GB file that you can download and plug into the GPT4All open-source ecosystem software. Nomic AI supports and maintains this software ecosystem to enforce quality and security alongside spearheading the effort to allow any person or enterprise to easily train and deploy their own on-edge large language models.
+## Table of Contents
+
+- [What is E2E AI Chatbot?](#what-is-e2e-ai-chatbot)
+- [Features](#features)
+- [Tech Stack](#tech-stack)
+- [Quick Start](#quick-start)
+- [Installation](#installation-requirements)
+- [Pipeline & Architecture](#pipeline--architecture)
+- [User Interface](#user-interface-app)
+- [Model](#model)
+- [Database & Ingest](#database)
+- [Search (Elasticsearch)](#search)
+- [Cache (Redis)](#cache-chat-history)
+- [Credits & Contact](#credits--contact)
+
+---
+
+## What is E2E AI Chatbot?
+
+**E2E AI Chatbot** is an open-source **document question-answering chatbot** that works in any domain. You upload PDFs (or use existing documents), and the bot answers questions using **GPT4All** running locally—no cloud API keys required. It uses **Retrieval-Augmented Generation (RAG)** with **Elasticsearch** for search and **MongoDB** for storage.
+
+- **Gradio** – Build customizable UI around ML models (NLP, inputs/outputs).
+- **GPT4All** – Train and run instruction-tuned LLMs locally on consumer CPUs (AVX/AVX2). Models are 3–8GB files you download and plug in; maintained by Nomic AI.
+
+---
+
+## Features
+
+- **Local LLM** – GPT4All runs offline; no OpenAI or cloud dependency.
+- **Document Q&A** – Ingest PDFs and ask questions over your private docs.
+- **FastAPI + Gradio** – Modern backend and low-code UI.
+- **Docker** – One-command run with `docker compose up`.
+- **Redis** – Cached chat history (e.g. ~97s → ~0.5s per repeated question).
+- **MongoDB** – Store and manage documents.
+- **Elasticsearch + Kibana** – Full-text search and monitoring.
+- **Logstash** – Data pipeline from MongoDB to Elasticsearch.
+- **Pre-commit & lint** – Flake8, Black, isort for code quality.
+
+---
 
 ## Tech Stack
-| # | Name | Description |
-| :---: | :---: | :---: |
-| 1 | Python | Programming language used to build the project. |
-| 2 | FastAPI | Web framework backend |
-| 3 | Gradio | Backend UI low code |
-| 4 | Docker | Package application |
-| 5 | GPT4All | Model GPT offline |
-| 6 | Redis | Cache chat history |
-| 7 | MongoDB | Database save document |
-| 8 | Mongo Express | Database UI |
+
+| # | Technology | Role |
+|:-:|:-----------|:-----|
+| 1 | Python | Main language |
+| 2 | FastAPI | Web backend |
+| 3 | Gradio | UI (low-code) |
+| 4 | Docker | Packaging & run |
+| 5 | GPT4All | Local LLM |
+| 6 | Redis | Chat history cache |
+| 7 | MongoDB | Document store |
+| 8 | Mongo Express | DB UI |
 | 9 | Logstash | Data migration |
 | 10 | Elasticsearch | Search engine |
-| 11 | Kibana | Search monitoring |
-| 12 | Nginx | HTTP and reverse proxy server |
-| 13 | Kubernetes | Container orchestration |
-| 14 | AWS/Azure | Cloud |
+| 11 | Kibana | Search/monitoring UI |
+| 12 | Nginx | HTTP/reverse proxy (planned) |
+| 13 | Kubernetes | Orchestration (planned) |
+| 14 | AWS/Azure | Cloud (planned) |
 | 15 | Pre-commit | Linting |
 
-## Pipeline
-### Current:
-<img src="https://user-images.githubusercontent.com/78080480/241518928-57c61fef-f4fb-4c17-a095-4748d79c3b87.png">
+---
 
-### Next stage:
-- [x] FastAPI & Gradio backend
-- [x] Dockerize packages
-- [x] Add UI ingest upload file
-- [x] Add login page
-- [x] Add pre-commit
-- [x] Add docs
-- [ ] Nginx for http and https
-- [ ] K8s
-- [ ] CI/CD cloud (AWS/Azure)
+## Quick Start
+
+**Prerequisites:** 8 GiB RAM minimum, CPU with AVX/AVX2.
+
+```bash
+# 1. Clone and setup (Poetry)
+git clone https://github.com/KuchikiRenji/E2E-AI-Chatbot.git
+cd E2E-AI-Chatbot
+chmod u+x ./setup.sh
+bash ./setup.sh
+
+# 2. Start services (MongoDB, Redis, Elasticsearch, Kibana, Logstash)
+docker compose -f docker-compose-service.yml up -d
+
+# 3. Run the app
+poetry run python app.py --host 0.0.0.0 --port 8071
+# Or with Docker only:
+# docker compose up
+```
+
+Open **http://localhost:8071**. Login: `admin` / `admin`.
+
+---
 
 ## Installation Requirements
-- Minimum CPU 8GiB RAM
-- Uncomment line 8 packages = [{include = "**"}] to use all internal packages (Passing Flake8)
-- Install packages and download GPT4All model by
-1. Run locally
 
-With poetry:
+- **Minimum:** 8 GiB RAM, CPU with AVX or AVX2.
+- For full internal package linting: uncomment line 8 in `pyproject.toml`:  
+  `packages = [{include = "**"}]`.
+
+**With Poetry:**
+
 ```bash
 chmod u+x ./setup.sh
 bash ./setup.sh
 ```
 
-With pip:
+**With pip:**
+
 ```bash
 pip install poetry
 poetry shell
 poetry install
 ```
 
-Build MongoDB, Mongo Express, Logstash, Elasticsearch, Kibana and Redis
-```
+**Run stack + app:**
+
+```bash
 docker compose -f docker-compose-service.yml up
 poetry run python app.py --host 0.0.0.0 --port 8071
 ```
-2. Run docker
-```
+
+**Run with Docker only:**
+
+```bash
 docker compose up
 ```
+
+---
+
+## Pipeline & Architecture
+
+**Current pipeline:**
+
+![E2E AI Chatbot pipeline – FastAPI, Gradio, GPT4All, MongoDB, Elasticsearch, Redis](https://user-images.githubusercontent.com/78080480/241518928-57c61fef-f4fb-4c17-a095-4748d79c3b87.png)
+
+**Roadmap:**
+
+- [x] FastAPI & Gradio backend
+- [x] Dockerized app
+- [x] UI for file ingest
+- [x] Login page
+- [x] Pre-commit & docs
+- [ ] Nginx (HTTP/HTTPS)
+- [ ] Kubernetes
+- [ ] CI/CD (AWS/Azure)
+
+<p align="right"><a href="#e2e-ai-chatbot--end-to-end-rag-chatbot-with-gpt4all--fastapi">↑ Back to top</a></p>
+
+---
+
 ## User Interface App
-```
+
+```bash
 make run
 ```
-Run on: http://localhost:8071
 
-### Login:
-```
-Account: admin
-Password: admin
-```
+**URL:** http://localhost:8071
 
-<img src="https://user-images.githubusercontent.com/78080480/274474984-f9902c39-bc0a-42f0-95d0-3fe3c0ebefda.png">
+**Login (default):**
 
-### Chatbot:
-<img src="https://user-images.githubusercontent.com/78080480/241147184-0c3bea3e-e19f-4532-863d-d5ddd112dea6.png">
+- **Account:** `admin`
+- **Password:** `admin`
 
-New version:
-<img src="https://user-images.githubusercontent.com/78080480/274782483-431171ec-c311-4754-bd58-8fb8ec79afd7.png">
+**Login screen:**
 
-### Ingest PDF:
-<img src="https://user-images.githubusercontent.com/78080480/274973411-23083447-f653-4ff4-b03c-57e4c19ac3e5.png">
+![E2E AI Chatbot login page](https://user-images.githubusercontent.com/78080480/274474984-f9902c39-bc0a-42f0-95d0-3fe3c0ebefda.png)
 
-<p align="right">(<a href="#e2e-ai-chatbot-🤖">back to top</a>)</p>
+**Chatbot UI:**
+
+![E2E AI Chatbot chat interface](https://user-images.githubusercontent.com/78080480/241147184-0c3bea3e-e19f-4532-863d-d5ddd112dea6.png)
+
+**New version:**
+
+![E2E AI Chatbot updated UI](https://user-images.githubusercontent.com/78080480/274782483-431171ec-c311-4754-bd58-8fb8ec79afd7.png)
+
+**Ingest PDF:**
+
+![E2E AI Chatbot PDF ingest](https://user-images.githubusercontent.com/78080480/274973411-23083447-f653-4ff4-b03c-57e4c19ac3e5.png)
+
+---
 
 ## Model
-1. GPT4ALL: Current best commercially licensable model based on GPT-J and trained by Nomic AI on the latest curated GPT4All dataset.
+
+- **GPT4All** – Commercially licensable model based on GPT-J, trained by Nomic AI on the GPT4All dataset. Used as the local LLM for answers.
+
+---
 
 ## Database
-1. MongoDB
-Run on: http://localhost:27017
-```
+
+- **MongoDB** – http://localhost:27017
+
+**Ingest documents into MongoDB:**
+
+```bash
 poetry run python src/ingest_database.py --mongodb-host "mongodb://localhost:27017/" --data-path "static/pdf/"
 ```
-### Mongo Compass (Windows)
-<img src="https://user-images.githubusercontent.com/78080480/240465436-6cd732a7-bfd7-41ea-8da5-f7d9e36908fc.png">
 
-### Mongo Express
-Run on: http://localhost:8081
-<img src="https://user-images.githubusercontent.com/78080480/241128094-d9b4469b-9a1e-4b7f-a0fd-1037a1bdeda5.png">
+**Mongo Compass (Windows):**
+
+![MongoDB Compass – E2E AI Chatbot](https://user-images.githubusercontent.com/78080480/240465436-6cd732a7-bfd7-41ea-8da5-f7d9e36908fc.png)
+
+**Mongo Express:** http://localhost:8081
+
+![Mongo Express – E2E AI Chatbot](https://user-images.githubusercontent.com/78080480/241128094-d9b4469b-9a1e-4b7f-a0fd-1037a1bdeda5.png)
+
+---
 
 ## Data Migration
-Run on: http://localhost:9600
 
-<img src="https://user-images.githubusercontent.com/78080480/241519101-e22b955d-b072-4362-acb3-fe7ad8e7a746.png">
+**Logstash:** http://localhost:9600
+
+![Logstash pipeline – E2E AI Chatbot](https://user-images.githubusercontent.com/78080480/241519101-e22b955d-b072-4362-acb3-fe7ad8e7a746.png)
+
+---
 
 ## Search
-1. Elasticsearch & Kibana
-```
+
+**Elasticsearch & Kibana** – Index documents for RAG search.
+
+```bash
 poetry run python src/ingest_search.py --mongodb-host "mongodb://localhost:27017/" --es-host "http://localhost:9200/" --index_name "document"
 ```
-Elasticsearch run on: http://localhost:9200
 
-Kibana run on: http://localhost:5601
-<img src="https://user-images.githubusercontent.com/78080480/240532984-f66cc3c3-a20b-4d93-a421-8553cec5dc46.png">
+- **Elasticsearch:** http://localhost:9200  
+- **Kibana:** http://localhost:5601
+
+![Kibana – E2E AI Chatbot search](https://user-images.githubusercontent.com/78080480/240532984-f66cc3c3-a20b-4d93-a421-8553cec5dc46.png)
+
+---
 
 ## Cache Chat History
-For generating question takes a long time 97(s)/question, we use Redis to cache chat history.
-<img src="https://user-images.githubusercontent.com/78080480/274635995-ebb24e0d-1038-47ec-b63e-3ea94eeb67a1.png">
 
-Quickly generate question 0.5(s)/question
-<img src="https://user-images.githubusercontent.com/78080480/274638446-c9d7037a-e295-4773-b08e-2bf3996fef2c.png">
+Redis caches chat history so repeated questions are fast (~0.5 s vs ~97 s without cache).
 
-## Contact
-- KhoiVN - [@linkedin-khoivn8071](https://www.linkedin.com/in/khoivn8071) - nguyenkhoi8071@gmail.com
-- Project Link: [Github-E2E-AI-Chatbot](https://github.com/vnk8071/E2E-AI-Chatbot)
-- Website: [khoivn.space](https://khoivn.space)
-## Impressive
-- From Langchain Framework: https://github.com/hwchase17/langchain
-- From GPT4All: https://github.com/nomic-ai/gpt4all
-<p align="right">(<a href="#e2e-ai-chatbot-🤖">back to top</a>)</p>
+**Without cache (~97 s/question):**
 
-[stars-shield]: https://img.shields.io/github/stars/vnk8071/E2E-AI-Chatbot.svg?style=badge
-[stars-url]: https://github.com/vnk8071/E2E-AI-Chatbot/stargazers
-[license-shield]: https://img.shields.io/github/license/vnk8071/E2E-AI-Chatbot.svg?style=badge
-[license-url]: https://github.com/vnk8071/E2e-AI-Chatbot/blob/master/LICENSE.txt
-[linkedin-shield]: https://img.shields.io/badge/-LinkedIn-black.svg?style=badge&logo=linkedin&colorB=555
-[linkedin-url]: https://linkedin.com/in/khoivn8071
+![Redis cache – before](https://user-images.githubusercontent.com/78080480/274635995-ebb24e0d-1038-47ec-b63e-3ea94eeb67a1.png)
+
+**With cache (~0.5 s/question):**
+
+![Redis cache – after](https://user-images.githubusercontent.com/78080480/274638446-c9d7037a-e295-4773-b08e-2bf3996fef2c.png)
+
+---
+
+## Credits & Contact
+
+**Author & maintainer**
+
+- **KuchikiRenji**
+- **Email:** [KuchikiRenji@outlook.com](mailto:KuchikiRenji@outlook.com)
+- **GitHub:** [github.com/KuchikiRenji](https://github.com/KuchikiRenji)
+- **Discord:** `kuchiki_renji`
+
+**Project**
+
+- **Repository:** [github.com/KuchikiRenji/E2E-AI-Chatbot](https://github.com/KuchikiRenji/E2E-AI-Chatbot)
+
+**Acknowledgments**
+
+- [LangChain](https://github.com/hwchase17/langchain)
+- [GPT4All (Nomic AI)](https://github.com/nomic-ai/gpt4all)
+
+<p align="right"><a href="#e2e-ai-chatbot--end-to-end-rag-chatbot-with-gpt4all--fastapi">↑ Back to top</a></p>
